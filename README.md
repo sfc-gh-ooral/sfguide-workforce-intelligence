@@ -95,10 +95,9 @@ personas.
 4. **Start the app** with `npm run dev`. With a connection configured, the header switch defaults
    to **Live**. You can switch back to **Sample** at any time.
 
-In Live mode the app opens one connection per persona role and turns off secondary roles. Every
-screen query, AI call, agent question, and recorded decision runs as that role, so Snowflake
-applies the policies. The app never takes credentials in the browser, and if a live call fails it
-shows the error instead of falling back to sample data.
+Every query, AI call, and agent question runs as the selected persona role, so Snowflake applies
+the policies. The app never takes credentials in the browser, and if a live call fails it shows
+the error instead of falling back to sample data.
 
 To remove everything, run [`sql/cleanup.sql`](sql/cleanup.sql) as ACCOUNTADMIN.
 
@@ -139,36 +138,17 @@ that already exists.
 
 ## How it works
 
-- **Data layer split.** Screens read through `lib/workforce-data.ts`. Sample mode uses
-  `lib/mock-source.ts` (the bundled JSON). Live mode calls `app/api/*`, which runs
-  `lib/live-queries.ts` through `lib/snowflake.ts` with bind variables for every value.
-- **Governed by Snowflake, not the app.** Masking, row access, and aggregation policies are
-  attached to the base tables and key off `CURRENT_ROLE()`. Each policy names the roles allowed to
-  see more; any other role gets the most restricted result.
-  - **Pay can't be rebuilt from bands.** The HRBP sees base, bonus, and band min, mid, and max
-    rounded down to $10k, and compa-ratio rounded down to one decimal. In a live test,
-    compa-ratio × band midpoint was within $1k of true base for 33 of 2,238 HRBP-visible
-    employees (median error $7,800).
-  - **Model inputs aren't exposed.** `EMPLOYEE_FEATURES` refreshes as the owner role, so it holds
-    every business unit's rows. No persona is granted it, or the views over it (`V_TRAINING`,
-    `V_SCORING`). As the HRBP, CHRO, and compensation analyst, `SELECT` from them returns "does not
-    exist or not authorized".
-  - **No individual risk scores.** `RISK_MIN_GROUP` on `EMPLOYEE_RISK` requires groups of 3 or more
-    for the HRBP and compensation analyst, and 10 for everyone else. Reading individual scores
-    fails with "aggregation required". The app's risk queries use only `COUNT`, `SUM`, and `AVG`
-    with `GROUP BY`, which is what an aggregation policy allows.
-- **Adjusted pay gap.** Within each job family × level, log base pay and tenure are demeaned by
-  rating group, log pay is regressed on tenure, and the gap is the difference in mean residuals
-  for women and men. That controls for tenure and latest rating.
-- **AI moments.** `AI_COMPLETE` explains a pay cell and drafts a team conversation plan from
-  team-level inputs only. `AI_AGG` summarizes survey comments. For the CHRO, the aggregation policy
-  blocks `AI_AGG` over raw comments, so the summary comes from aggregate counts through
-  `AI_COMPLETE`.
-- **Hosted example.** `npm run build:example` sets the API routes aside and runs a static export
-  with `NEXT_PUBLIC_HOSTED_EXAMPLE=true` into `docs/try/`, which GitHub Pages serves. It's always
-  in Sample mode.
-- **Screenshots.** `npm run capture` serves `docs/try/` locally and captures `docs/images/` and the
-  catalog cards with headless Chromium on synthetic data.
+- **Governed by Snowflake, not the app.** Masking, row access, and aggregation policies on the base
+  tables decide what each persona role sees.
+- **Split data layer.** Screens read through `lib/workforce-data.ts`: bundled JSON in Sample mode,
+  `app/api/*` with bind variables in Live mode.
+- **Cortex AI and ML.** ML Classification scores attrition risk; `AI_CLASSIFY`, `AI_SENTIMENT`,
+  `AI_AGG`, and `AI_COMPLETE` handle survey themes, summaries, and explanations.
+- **Hosted example and screenshots.** `npm run build:example` exports Sample mode to `docs/try/`;
+  `npm run capture` refreshes `docs/images/` and the catalog cards.
+
+For the architecture, KPI definitions, the pay-gap method, and how to adapt the pack with Cortex
+Code, see [BUILD-GUIDE.md](BUILD-GUIDE.md).
 
 ## Known limitations
 
@@ -204,6 +184,8 @@ that already exists.
   Model Registry."
 - "Set the minimum group size for aggregate views to 10 and test every persona."
 
+For the full walkthrough, see [Build it with CoCo](BUILD-GUIDE.md#build-it-with-coco).
+
 ## Repository layout
 
 ```text
@@ -211,6 +193,7 @@ app/              Next.js screens and API routes (live mode only)
 components/       Shell, persona switch, AI panel, reasoning steps, decision dialog
 lib/              Data layer (sample and live), personas, AI steps and sample answers
 data/             Synthetic CSVs, per-persona sample bundles, and data/README.md
+BUILD-GUIDE.md    Architecture, KPIs, and how to adapt the pack
 scripts/          generate-data.mjs, build-hosted-example.mjs, capture-screenshots.mjs
 sql/              setup.sql and cleanup.sql
 docs/             GitHub Pages landing page, screenshots, catalog cards, and try/ (hosted example)
