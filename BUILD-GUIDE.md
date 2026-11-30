@@ -45,7 +45,7 @@ flowchart LR
 | Snowflake capability | Where it's used |
 |---|---|
 | Git repository and stage | Loads the CSVs from this public repo, with no file upload |
-| Masking policies | Round pay to $10k and compa-ratio to one decimal for the HRBP; hide gender and ethnicity; mask small pay-equity cells |
+| Masking policies | Round pay down to $10k and compa-ratio down to one decimal for the HRBP; show gender and ethnicity only to the compensation analyst and CHRO; mask small pay-equity cells |
 | Row access policy | Limits the HRBP to the Operations business unit |
 | Aggregation policies (Preview) | CHRO groups of 10 or more; no persona reads an individual risk score |
 | Dynamic table, task, procedure | Weekly feature refresh and model retrain (task created suspended) |
@@ -57,8 +57,8 @@ flowchart LR
 **Governance lives in Snowflake, not the app.** Policies sit on the base tables and key off `CURRENT_ROLE()`. Each one is an allowlist, so any role it doesn't name, including ACCOUNTADMIN, gets the most restricted result. The app opens one connection per persona role with secondary roles off, so every query, AI call, and agent question runs under that role's policies.
 
 - **Pay can't be rebuilt from bands.** In a live test, compa-ratio × band midpoint was within $1k of true base for only 33 of 2,238 HRBP-visible employees (median error $7,800).
-- **Model inputs aren't exposed.** No persona is granted `EMPLOYEE_FEATURES`, `V_TRAINING`, or `V_SCORING`.
-- **No individual risk scores.** `RISK_MIN_GROUP` on `EMPLOYEE_RISK` requires groups of 3 or more, so the app's risk queries use only `COUNT`, `SUM`, and `AVG` with `GROUP BY`.
+- **Model inputs aren't exposed.** `EMPLOYEE_FEATURES` refreshes as the owner role, so it holds every business unit's rows. No persona is granted `EMPLOYEE_FEATURES`, `V_TRAINING`, or `V_SCORING`.
+- **No individual risk scores.** `RISK_MIN_GROUP` on `EMPLOYEE_RISK` requires groups of 3 or more for the HRBP and compensation analyst, and 10 for every other role, so the app's risk queries use only `COUNT`, `SUM`, and `AVG` with `GROUP BY`.
 - **CHRO summaries.** The aggregation policy blocks `AI_AGG` over raw comments, so the CHRO's survey summary comes from aggregate counts through `AI_COMPLETE`.
 
 ## KPIs
@@ -84,7 +84,7 @@ Open the cloned repository in Cortex Code and work through these phases. Each en
    Done when you can name which policy protects each sensitive column.
 2. **Deploy it as-is.** Follow the README's Live mode steps, then: "Query `V_WORKFORCE` as each persona role and show me what each one sees."
    Done when all three personas match the Outcome table above.
-3. **Map your data.** "Using the worksheet in BUILD-GUIDE.md, map my HRIS tables to the pack's tables as views. Don't change any source objects. List the PII columns."
+3. **Map your data.** "Using the Map your data table in BUILD-GUIDE.md, map my HRIS tables to the pack's tables as views. Don't change any source objects. List the PII columns."
    Done when the views return rows with the pack's column names.
 4. **Adapt the KPIs and screens.** "Change the attrition definition to voluntary exits only, update the SQL and the app, and show me the before and after."
    Done when the KPI table above matches your definitions.
@@ -100,8 +100,8 @@ Open the cloned repository in Cortex Code and work through these phases. Each en
 | `EMPLOYEES.business_unit` | Unit used by the row access policy | | Every table carries it |
 | `EMPLOYEES.job_family`, `job_level`, `location` | Job architecture | | Defines pay-equity cells |
 | `EMPLOYEES.hire_date`, `termination_date`, `status` | Employment dates | | Drives headcount and attrition |
-| `EMPLOYEES.gender`, `ethnicity` | Protected attributes | | Masked except for compensation |
-| `COMPENSATION.base_salary`, `band_min`, `band_mid`, `band_max` | Pay and band | | Masked for the HRBP |
+| `EMPLOYEES.gender`, `ethnicity` | Protected attributes | | Visible only to the compensation analyst and CHRO |
+| `COMPENSATION.base_salary`, `band_min`, `band_mid`, `band_max` | Pay and band | | Rounded down for the HRBP; hidden from unlisted roles |
 | `PERFORMANCE.cycle`, `rating` | Review ratings | | Used in the adjusted gap |
 | `TERMINATIONS.termination_type`, `reason` | Exit details | | Voluntary flag drives the model label |
 | `REQUISITIONS.opened_date`, `filled_date`, `status` | Hiring | | Time to fill and backlog |
