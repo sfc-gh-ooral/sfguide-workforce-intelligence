@@ -8,6 +8,7 @@ import { HOSTED_EXAMPLE } from '@/lib/hosted';
 import { setPreferredMode, type Mode } from '@/lib/mode';
 import { PERSONA_IDS, PERSONAS } from '@/lib/personas';
 import { useWorkforce } from '@/lib/workforce-data';
+import { toText } from '@/lib/utils';
 
 const REPO = 'https://github.com/sfc-gh-ooral/sfguide-workforce-intelligence';
 const NAV = [
@@ -121,7 +122,7 @@ export function PolicyStrip() {
       : ['Aggregation policy: minimum group size 10', 'Small-cell masking on pay gaps', 'No row-level records'];
   return (
     <div className="flex flex-wrap items-center gap-2 text-[12px] mb-5 fade-up">
-      <span className="chip" style={{ borderColor: p.color, color: p.color }}><ShieldCheck className="w-3.5 h-3.5" aria-hidden />Viewing as {p.label} · {p.role}</span>
+      <span className="chip" style={{ borderColor: p.color, color: toText(p.color) }}><ShieldCheck className="w-3.5 h-3.5" aria-hidden />Viewing as {p.label} · {p.role}</span>
       {items.map((t) => <span key={t} className="chip chip-policy">{t}</span>)}
     </div>
   );
@@ -166,7 +167,7 @@ export function Shell({ children }: { children: ReactNode }) {
           Synthetic data as of Oct 31, 2026. Risk scores are illustrative and aren&apos;t for decisions about individual employees.
         </div>
       </aside>
-      <div className="min-w-0 flex flex-col max-lg:overflow-x-clip">
+      <div className="min-w-0 flex flex-col overflow-x-clip">
         <header className="lg:sticky top-0 z-30 lg:backdrop-blur-md border-b" style={{ background: 'color-mix(in srgb, var(--bg) 82%, transparent)', borderColor: 'var(--line)' }}>
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-8 py-3">
             <div className="lg:hidden flex w-full items-center justify-between gap-3">

@@ -67,7 +67,7 @@ export function ActionButton({ subjectType, subjectId, subjectLabel, defaultActi
             <label className="eyebrow block mb-1.5" htmlFor="act-note">Note</label>
             <textarea id="act-note" className="w-full px-3 py-2 text-sm" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)}
               placeholder="For example: meet the manager this week about the shift pattern." />
-            {err && <p className="text-sm mt-2" style={{ color: 'var(--bad)' }}>{err}</p>}
+            {err && <p className="text-sm mt-2" style={{ color: 'var(--bad-text)' }}>{err}</p>}
             <div className="flex items-center justify-between gap-3 mt-4">
               <span className="text-[11.5px]" style={{ color: 'var(--muted)' }}>{mode === 'live' ? `Writes to HR.ACTIONS as ${PERSONAS[persona].role}` : 'Sample mode: saved in this browser'}</span>
               <button className="btn btn-aurora" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>

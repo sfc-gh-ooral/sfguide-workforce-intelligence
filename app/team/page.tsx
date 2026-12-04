@@ -8,7 +8,7 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { PageHeader, PolicyStrip } from '@/components/Shell';
 import { AiPanel } from '@/components/AiPanel';
 import { ActionButton } from '@/components/ActionButton';
-import { Card, Kpi, LiveError, Policy, Powered, Skeleton } from '@/components/ui';
+import { Card, Kpi, LiveError, Policy, Powered, Skeleton, Stat } from '@/components/ui';
 import { useTeam, useWorkforce } from '@/lib/workforce-data';
 import { sampleTeamBrief } from '@/lib/ai';
 import { axis, chartTooltip } from '@/lib/chart';
@@ -83,7 +83,16 @@ function TeamView() {
       </div>
       {data.reqs.length > 0 && (
         <Card eyebrow="Hiring backlog" title="Open requisitions on this team">
-          <div className="overflow-x-auto"><table className="table">
+          <ul className="stack md:hidden">{data.reqs.map((r) => (
+            <li key={r.req_id} className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-semibold">{r.job_family} · {r.level}</div>
+                <div className="text-[12px] tabular" style={{ color: 'var(--muted)' }}>{r.req_id} · {r.location} · opened {r.opened_date}</div>
+              </div>
+              {r.age > 60 ? <span className="chip chip-warn tabular">{r.age} days</span> : <span className="tabular text-[13.5px]">{r.age} days</span>}
+            </li>
+          ))}</ul>
+          <div className="hidden md:block overflow-x-auto"><table className="table">
             <thead><tr><th>Req</th><th>Job family</th><th>Level</th><th>Location</th><th>Opened</th><th className="text-right">Age</th></tr></thead>
             <tbody>{data.reqs.map((r) => (
               <tr key={r.req_id}><td className="tabular">{r.req_id}</td><td>{r.job_family}</td><td>{r.level}</td><td>{r.location}</td><td className="tabular">{r.opened_date}</td>
@@ -94,7 +103,20 @@ function TeamView() {
       )}
       {data.employees ? (
         <Card eyebrow="Compensation analyst view" title="Team members (no individual risk scores)" actions={<><Policy>V_TEAM_MEMBERS · WI_COMP_ROLE only</Policy><Policy>Full pay detail</Policy></>}>
-          <div className="overflow-x-auto"><table className="table">
+          <ul className="stack md:hidden">{data.employees.map((e) => (
+            <li key={e.id}>
+              <div className="mb-2"><span className="font-semibold">{e.name}</span> <span className="text-[11.5px]" style={{ color: 'var(--muted)' }}>{e.id} · {e.level}</span></div>
+              <div className="grid grid-cols-3 gap-x-3 gap-y-2">
+                <Stat label="Base">${e.base.toLocaleString()}</Stat>
+                <Stat label="Compa">{e.compa.toFixed(2)}</Stat>
+                <Stat label="Tenure">{e.tenure.toFixed(1)} yr</Stat>
+                <Stat label="Rating">{e.rating}</Stat>
+                <Stat label="Engagement">{e.engagement.toFixed(1)}</Stat>
+                <Stat label="Mo. since promo">{e.monthsSincePromo}</Stat>
+              </div>
+            </li>
+          ))}</ul>
+          <div className="hidden md:block overflow-x-auto"><table className="table">
             <thead><tr><th>Employee</th><th>Level</th><th className="text-right">Tenure</th><th className="text-right">Rating</th><th className="text-right">Engagement</th><th className="text-right">Base</th><th className="text-right">Compa</th><th className="text-right">Months since promo</th></tr></thead>
             <tbody>{data.employees.map((e) => (
               <tr key={e.id}><td><span className="font-semibold">{e.name}</span> <span className="text-[11.5px]" style={{ color: 'var(--muted)' }}>{e.id}</span></td><td>{e.level}</td>

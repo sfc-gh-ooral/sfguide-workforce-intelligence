@@ -35,13 +35,25 @@ export default function DecisionsPage() {
               <p className="text-[13px] mt-1" style={{ color: 'var(--ink-2)' }}>Open a team on the Attrition risk screen, or a cell on Pay equity, and choose <strong>Record a decision</strong>.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto"><table className="table">
+            <>
+            <ul className="stack md:hidden">{rows.map((r) => (
+              <li key={r.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="font-semibold min-w-0">{r.subjectLabel}</div>
+                  <span className="chip chip-policy">{r.action}</span>
+                </div>
+                {r.note && <p className="text-[13.5px] mt-1" style={{ color: 'var(--ink-2)' }}>{r.note}</p>}
+                <div className="text-[12px] tabular mt-1" style={{ color: 'var(--muted)' }}>{r.createdAt} · {r.persona}</div>
+              </li>
+            ))}</ul>
+            <div className="hidden md:block overflow-x-auto"><table className="table">
               <thead><tr><th>When</th><th>Subject</th><th>Action</th><th>Note</th><th>Role</th></tr></thead>
               <tbody>{rows.map((r) => (
                 <tr key={r.id}><td className="tabular whitespace-nowrap">{r.createdAt}</td><td className="font-semibold">{r.subjectLabel}</td>
                   <td><span className="chip chip-policy">{r.action}</span></td><td style={{ color: 'var(--ink-2)' }}>{r.note || '—'}</td><td className="tabular text-[12px]">{r.persona}</td></tr>
               ))}</tbody>
             </table></div>
+            </>
           )}
         </Card>
       )}

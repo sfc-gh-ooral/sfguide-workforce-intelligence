@@ -64,7 +64,7 @@ export default function AskPage() {
                   {m.role === 'user' ? <><div className="text-[11px] opacity-70 mb-0.5">as {m.persona}</div><div className="text-[14px]">{m.text}</div></>
                     : <>
                       {!m.error && <div className="flex flex-wrap gap-2 mb-2">{m.source === 'sample' ? <SampleTag /> : <span className="chip">Live · {((m.latencyMs ?? 0) / 1000).toFixed(1)}s</span>}<Policy>Policies applied as {PERSONAS[persona].role}</Policy></div>}
-                      {m.error ? <p className="text-sm" style={{ color: 'var(--bad)' }}>{m.text}</p> : <Markdown text={m.text} />}
+                      {m.error ? <p className="text-sm" style={{ color: 'var(--bad-text)' }}>{m.text}</p> : <Markdown text={m.text} />}
                     </>}
                 </div>
                 {m.role === 'user' && <span className="w-8 h-8 shrink-0 rounded-xl grid place-items-center" style={{ background: PERSONAS[persona].color }}><User className="w-4 h-4 text-white" /></span>}
