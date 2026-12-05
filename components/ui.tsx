@@ -15,9 +15,9 @@ export function SampleTag({ children = 'Sample AI response' }: { children?: Reac
   return <span className="chip chip-sample">{children}</span>;
 }
 
-export function Card({ children, className = '', title, eyebrow, actions }: { children: ReactNode; className?: string; title?: ReactNode; eyebrow?: string; actions?: ReactNode }) {
+export function Card({ children, className = '', title, eyebrow, actions, id }: { children: ReactNode; className?: string; title?: ReactNode; eyebrow?: string; actions?: ReactNode; id?: string }) {
   return (
-    <section className={`card p-5 fade-up max-lg:min-w-0 ${className}`}>
+    <section id={id} className={`card p-5 fade-up max-lg:min-w-0 scroll-mt-4 ${className}`}>
       {(title || actions || eyebrow) && (
         <header className="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
@@ -50,6 +50,16 @@ export function Kpi({ label, value, format, sub, tone = 'teal', icon }: { label:
       <div className="flex items-center gap-2 eyebrow">{icon}{label}</div>
       <div className="font-display text-[32px] font-semibold mt-1 leading-none"><CountUp value={value} format={format} /></div>
       {sub && <div className="text-[12.5px] mt-2" style={{ color: 'var(--ink-2)' }}>{sub}</div>}
+    </div>
+  );
+}
+
+// One labelled value in a phone list item (the stacked form of a table cell).
+export function Stat({ label, children, align = 'left' }: { label: string; children: ReactNode; align?: 'left' | 'right' }) {
+  return (
+    <div className={align === 'right' ? 'text-right' : ''}>
+      <div className="text-[11px] uppercase tracking-[.08em] font-bold" style={{ color: 'var(--muted)' }}>{label}</div>
+      <div className="tabular text-[13.5px] mt-0.5">{children}</div>
     </div>
   );
 }
@@ -118,7 +128,7 @@ export function Toast({ text }: { text: string | null }) {
   if (!text) return null;
   return (
     <div className="fixed bottom-5 right-5 z-50 card px-4 py-3 flex items-center gap-2 fade-up" role="status">
-      <Check className="w-4 h-4" style={{ color: 'var(--good)' }} aria-hidden /><span className="text-sm">{text}</span>
+      <Check className="w-4 h-4" style={{ color: 'var(--good-text)' }} aria-hidden /><span className="text-sm">{text}</span>
     </div>
   );
 }

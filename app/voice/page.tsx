@@ -10,6 +10,7 @@ import { useScreen, useWorkforce } from '@/lib/workforce-data';
 import { sampleBundle } from '@/lib/mock-source';
 import { sampleVoiceSummary } from '@/lib/ai';
 import { axis, chartTooltip, THEME_COLORS } from '@/lib/chart';
+import { toText } from '@/lib/utils';
 
 const SENT = { positive: 'var(--teal)', neutral: 'var(--muted)', negative: 'var(--coral)' } as Record<string, string>;
 
@@ -95,8 +96,8 @@ export default function VoicePage() {
                     <blockquote className="text-[14px] leading-relaxed">{c.text}</blockquote>
                     <figcaption className="flex flex-wrap items-center gap-2 mt-3 text-[11.5px]">
                       <span className="chip">{c.family} · {c.location}</span>
-                      <span className="chip" style={{ color: THEME_COLORS[c.theme], borderColor: THEME_COLORS[c.theme] }}>{c.theme}</span>
-                      <span className="chip" style={{ color: SENT[c.sentiment] ?? 'var(--ink-2)' }}>{c.sentiment}</span>
+                      <span className="chip" style={{ color: toText(THEME_COLORS[c.theme] ?? 'var(--ink-2)'), borderColor: THEME_COLORS[c.theme] }}>{c.theme}</span>
+                      <span className="chip" style={{ color: toText(SENT[c.sentiment] ?? 'var(--ink-2)') }}>{c.sentiment}</span>
                     </figcaption>
                   </figure>
                 ))}

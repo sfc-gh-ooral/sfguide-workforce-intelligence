@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, Clock, LogOut, TrendingUp, UserPlus, Users } from 'lucide-react';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { PageHeader, PolicyStrip } from '@/components/Shell';
-import { Card, Kpi, LiveError, Policy, Powered, Skeleton } from '@/components/ui';
+import { Card, Kpi, LiveError, Policy, Powered, Skeleton, Stat } from '@/components/ui';
 import { useScreen } from '@/lib/workforce-data';
 import { chartTooltip, axis } from '@/lib/chart';
 
@@ -86,7 +86,22 @@ export default function OverviewPage() {
               </div>
             </Card>
             <Card eyebrow="By business unit" title="Last 12 months" actions={<Powered>Row access policies</Powered>}>
-              <div className="overflow-x-auto">
+              <ul className="stack md:hidden">
+                {data.byBu.map((b) => (
+                  <li key={b.bu}>
+                    <div className="font-semibold mb-2">{b.bu}</div>
+                    <div className="grid grid-cols-3 gap-x-3 gap-y-2">
+                      <Stat label="Headcount">{b.headcount.toLocaleString()}</Stat>
+                      <Stat label="Hires">{b.hires}</Stat>
+                      <Stat label="Exits">{b.exits}</Stat>
+                      <Stat label="Attrition">{b.attrition.toFixed(1)}%</Stat>
+                      <Stat label="Open reqs">{b.openReqs}</Stat>
+                      <Stat label="Days to fill">{b.timeToFill}</Stat>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="table">
                   <thead><tr><th>Business unit</th><th className="text-right">Headcount</th><th className="text-right">Hires</th><th className="text-right">Exits</th><th className="text-right">Attrition</th><th className="text-right">Open reqs</th><th className="text-right">Days to fill</th></tr></thead>
                   <tbody>
