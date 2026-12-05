@@ -6,10 +6,11 @@ import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer,
 import { PageHeader, PolicyStrip } from '@/components/Shell';
 import { AiPanel } from '@/components/AiPanel';
 import { ActionButton } from '@/components/ActionButton';
-import { Card, LiveError, Policy, Powered, Skeleton } from '@/components/ui';
+import { Card, LiveError, Policy, Powered, Skeleton, Stat } from '@/components/ui';
 import { useScreen } from '@/lib/workforce-data';
 import { samplePayExplain } from '@/lib/ai';
 import { axis, chartTooltip } from '@/lib/chart';
+import { pressable, rowPressable, toText } from '@/lib/utils';
 import type { PayCell } from '@/lib/types';
 
 const gapColor = (g: number | null) => (g === null ? 'var(--line-2)' : g <= -4 ? 'var(--coral)' : g <= -2 ? 'var(--amber)' : g >= 2 ? 'var(--violet)' : 'var(--teal)');
@@ -21,6 +22,8 @@ export default function PayEquityPage() {
   const cells = useMemo(() => (pe && pe.mode !== 'masked' ? pe.cells.filter((c) => c.nFemale + c.nMale >= 20 || c.suppressed) : []), [pe]);
   const [sel, setSel] = useState<PayCell | null>(null);
   useEffect(() => { if (cells.length) setSel(cells.find((c) => !c.suppressed) ?? cells[0]); }, [cells]);
+  // On phones the Explain card sits above the list, so bring it into view after a pick.
+  const pickFromList = (c: PayCell) => { setSel(c); document.getElementById('pay-explain')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   return (
     <>
@@ -41,7 +44,7 @@ export default function PayEquityPage() {
               <ResponsiveContainer>
                 <BarChart data={pe.bandDistribution} margin={{ left: 0, right: 8 }}>
                   <CartesianGrid stroke="var(--grid)" vertical={false} />
-                  <XAxis dataKey="band" {...axis} interval={1} tick={{ fill: 'var(--muted)', fontSize: 10 }} />
+                  <XAxis dataKey="band" {...axis} interval={1} tick={{ fill: 'var(--muted)', fontSize: 11 }} />
                   <YAxis {...axis} width={36} />
                   <Tooltip {...chartTooltip} />
                   <Bar dataKey="count" name="People" fill="var(--violet)" radius={[6, 6, 0, 0]} />
@@ -50,7 +53,18 @@ export default function PayEquityPage() {
             </div>
           </Card>
           <Card eyebrow="What the HRBP sees" title="Employee records, as returned by Snowflake" actions={<><Policy>PAY_MASK</Policy><Policy>PROTECTED_ATTR_MASK</Policy></>}>
-            <div className="overflow-x-auto"><table className="table">
+            <ul className="stack md:hidden">{pe.sample.map((r) => (
+              <li key={r.id}>
+                <div className="font-semibold">{r.name}</div>
+                <div className="text-[12px] mb-2" style={{ color: 'var(--muted)' }}>{r.family} · {r.level}</div>
+                <div className="grid grid-cols-3 gap-3">
+                  <Stat label="Base salary"><span className="chip chip-policy"><EyeOff className="w-3 h-3" />{r.salary}</span></Stat>
+                  <Stat label="Gender"><span className="chip">{r.gender}</span></Stat>
+                  <Stat label="Ethnicity"><span className="chip">{r.ethnicity}</span></Stat>
+                </div>
+              </li>
+            ))}</ul>
+            <div className="hidden md:block overflow-x-auto"><table className="table">
               <thead><tr><th>Employee</th><th>Job family</th><th>Level</th><th>Base salary</th><th>Gender</th><th>Ethnicity</th></tr></thead>
               <tbody>{pe.sample.map((r) => (
                 <tr key={r.id}><td className="font-semibold">{r.name}</td><td>{r.family}</td><td>{r.level}</td>
@@ -91,13 +105,13 @@ export default function PayEquityPage() {
               </div>
               <p className="text-[12px] mt-2" style={{ color: 'var(--muted)' }}>Each dot is a job family × level cell, sized by headcount. Dots far below zero on both axes are gaps that persist after controls. Click a dot or a row to explain it.</p>
             </Card>
-            <Card eyebrow="Explain" title={sel ? `${sel.family} · ${sel.level}` : 'Pick a cell'} actions={sel && <ActionButton subjectType="pay-cell" subjectId={`${sel.family}|${sel.level}`} subjectLabel={`Pay equity: ${sel.family} · ${sel.level}`} defaultAction="Escalate to comp review" />}>
+            <Card id="pay-explain" eyebrow="Explain" title={sel ? `${sel.family} · ${sel.level}` : 'Pick a cell'} actions={sel && <ActionButton subjectType="pay-cell" subjectId={`${sel.family}|${sel.level}`} subjectLabel={`Pay equity: ${sel.family} · ${sel.level}`} defaultAction="Escalate to comp review" />}>
               {sel && (
                 <>
                   <div className="grid grid-cols-3 gap-3 mb-4">
                     {[['Raw gap', fmt(sel.rawGap)], ['Adjusted gap', fmt(sel.adjustedGap)], ['Women · men', `${sel.nFemale} · ${sel.nMale}`]].map(([k, v]) => (
-                      <div key={k} className="rounded-xl p-3" style={{ background: 'var(--card-solid)', border: '1px solid var(--line)' }}>
-                        <div className="eyebrow">{k}</div><div className="font-display text-[22px] font-semibold tabular" style={{ color: k === 'Adjusted gap' ? gapColor(sel.adjustedGap) : undefined }}>{v}</div>
+                      <div key={k} className="rounded-xl p-2.5 sm:p-3 min-w-0" style={{ background: 'var(--card-solid)', border: '1px solid var(--line)' }}>
+                        <div className="eyebrow">{k}</div><div className="font-display text-[18px] sm:text-[22px] font-semibold tabular whitespace-nowrap" style={{ color: k === 'Adjusted gap' ? toText(gapColor(sel.adjustedGap)) : undefined }}>{v}</div>
                       </div>
                     ))}
                   </div>
@@ -110,15 +124,30 @@ export default function PayEquityPage() {
 
           <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
             <Card eyebrow="Largest adjusted gaps" title="Cells to review">
-              <div className="overflow-x-auto"><table className="table">
+              <ul className="stack md:hidden">
+                {cells.slice(0, 10).map((c) => (
+                  <li key={`${c.family}${c.level}`}>
+                    <button type="button" className="w-full text-left" onClick={() => pickFromList(c)} aria-pressed={sel === c}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0"><div className="font-semibold">{c.family} · {c.level}</div><div className="text-[12px]" style={{ color: 'var(--muted)' }}>{c.bu}</div></div>
+                        {c.suppressed ? <span className="chip chip-policy"><Lock className="w-3 h-3" />Suppressed</span> : <span className="chip" style={{ color: toText(gapColor(c.adjustedGap)), borderColor: gapColor(c.adjustedGap) }}>{fmt(c.adjustedGap)}</span>}
+                      </div>
+                      <div className="grid grid-cols-3 gap-3 mt-2">
+                        <Stat label="Women">{c.nFemale}</Stat><Stat label="Men">{c.nMale}</Stat><Stat label="Raw gap">{fmt(c.rawGap)}</Stat>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block overflow-x-auto"><table className="table">
                 <thead><tr><th>Job family · level</th><th>Business unit</th><th className="text-right">Women</th><th className="text-right">Men</th><th className="text-right">Raw</th><th className="text-right">Adjusted</th></tr></thead>
                 <tbody>
                   {cells.slice(0, 10).map((c) => (
-                    <tr key={`${c.family}${c.level}`} className="row-link" onClick={() => setSel(c)} aria-selected={sel === c}>
+                    <tr key={`${c.family}${c.level}`} className="row-link" {...rowPressable(() => setSel(c), `Explain ${c.family} · ${c.level}`)} aria-pressed={sel === c}>
                       <td className="font-semibold">{c.family} · {c.level}</td><td>{c.bu}</td>
                       <td className="text-right tabular">{c.nFemale}</td><td className="text-right tabular">{c.nMale}</td>
                       <td className="text-right tabular">{fmt(c.rawGap)}</td>
-                      <td className="text-right">{c.suppressed ? <span className="chip chip-policy"><Lock className="w-3 h-3" />Suppressed</span> : <span className="chip" style={{ color: gapColor(c.adjustedGap), borderColor: gapColor(c.adjustedGap) }}>{fmt(c.adjustedGap)}</span>}</td>
+                      <td className="text-right">{c.suppressed ? <span className="chip chip-policy"><Lock className="w-3 h-3" />Suppressed</span> : <span className="chip" style={{ color: toText(gapColor(c.adjustedGap)), borderColor: gapColor(c.adjustedGap) }}>{fmt(c.adjustedGap)}</span>}</td>
                     </tr>
                   ))}
                 </tbody>

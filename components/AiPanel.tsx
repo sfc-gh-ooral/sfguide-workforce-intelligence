@@ -32,7 +32,7 @@ export function AiPanel({ kind, label, args = {}, sample, intro, resetKey }: {
         <Sparkles className="w-4 h-4" aria-hidden />{current.result ? 'Run again' : label}
       </button>
       {current.busy && <Reasoning steps={steps} expectedMs={mode === 'sample' ? 6000 : 9000} />}
-      {current.error && <p className="text-sm" role="alert" style={{ color: 'var(--bad)' }}>{current.error}</p>}
+      {current.error && <p className="text-sm" role="alert" style={{ color: 'var(--bad-text)' }}>{current.error}</p>}
       {current.result && (
         <div className="rounded-2xl p-4 fade-up" style={{ background: 'var(--card-solid)', border: '1px solid var(--line)' }}>
           <div className="flex flex-wrap items-center gap-2 mb-3">

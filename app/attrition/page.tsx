@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, ChevronRight, Lock, Network } from 'lucide-react';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { PageHeader, PolicyStrip } from '@/components/Shell';
-import { Card, LiveError, Meter, Policy, Powered, Skeleton } from '@/components/ui';
+import { Card, LiveError, Meter, Policy, Powered, Skeleton, Stat } from '@/components/ui';
 import { useScreen, useWorkforce } from '@/lib/workforce-data';
 import { axis, chartTooltip } from '@/lib/chart';
+import { toText, useIsPhone } from '@/lib/utils';
 
 // Color by position within the shown range: top third coral, middle amber, rest teal.
 const riskColor = (r: number, max: number, min = 0) => { const t = (r - min) / Math.max(1e-9, max - min); return t > 0.66 ? 'var(--coral)' : t > 0.33 ? 'var(--amber)' : 'var(--teal)'; };
@@ -17,6 +18,7 @@ export default function AttritionPage() {
   const { data, error, loading, source, latencyMs } = useScreen('attrition');
   const { mode } = useWorkforce();
   const router = useRouter();
+  const phone = useIsPhone();
   return (
     <>
       <PageHeader eyebrow="Attrition risk" title={<>Which teams are <span className="aurora-text">most likely to lose people</span></>}>
@@ -30,11 +32,11 @@ export default function AttritionPage() {
           <Card eyebrow="CHRO view" title="Risk by job family, location, and level"
             actions={<><Policy>Aggregation policy · minimum group {data.minGroup}</Policy><Powered>Snowflake ML Classification</Powered></>}>
             <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-              <div className="h-[420px]">
+              <div className={phone ? 'h-[560px]' : 'h-[420px]'}>
                 <ResponsiveContainer>
-                  <BarChart data={data.groups.slice(0, 14)} layout="vertical" margin={{ left: 8, right: 16 }}>
+                  <BarChart data={data.groups.slice(0, 14)} layout="vertical" margin={{ left: phone ? 0 : 8, right: 16 }}>
                     <XAxis type="number" {...axis} tickFormatter={pct} />
-                    <YAxis type="category" dataKey="group" width={260} {...axis} tick={{ fill: 'var(--ink-2)', fontSize: 11 }} />
+                    <YAxis type="category" dataKey="group" width={phone ? 150 : 260} {...axis} tick={{ fill: 'var(--ink-2)', fontSize: 11 }} />
                     <Tooltip {...chartTooltip} formatter={(v) => pct(Number(v))} />
                     <Bar dataKey="avgRisk" name="Average risk" radius={[0, 8, 8, 0]}>
                       {data.groups.slice(0, 14).map((g) => <Cell key={g.group} fill={riskColor(g.avgRisk, data.groups[0].avgRisk, data.groups[13]?.avgRisk ?? 0)} />)}
@@ -61,7 +63,28 @@ export default function AttritionPage() {
         <div className="space-y-5">
           <Card eyebrow="Work queue" title={`Top ${data.teams.length} teams by modeled risk`}
             actions={<>{source === 'live' && <span className="chip">Live · {((latencyMs ?? 0) / 1000).toFixed(1)}s</span>}<Powered>Snowflake ML Classification</Powered><Policy>Row access policy</Policy></>}>
-            <div className="overflow-x-auto">
+            <ul className="stack md:hidden">
+              {data.teams.slice(0, 18).map((t) => (
+                <li key={t.teamId}>
+                  <Link href={`/team/?id=${t.teamId}`} className="block">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-semibold">{t.team}</div>
+                        <div className="text-[11.5px]" style={{ color: 'var(--muted)' }}>{t.bu} · {t.size} people · span {t.span}</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 mt-1 shrink-0" style={{ color: 'var(--muted)' }} aria-hidden />
+                    </div>
+                    <div className="flex items-center gap-2 mt-2"><span className="tabular font-semibold w-10" style={{ color: toText(riskColor(t.avgRisk, data.teams[0].avgRisk, data.teams[17]?.avgRisk ?? 0)) }}>{pct(t.avgRisk)}</span><div className="flex-1"><Meter value={t.avgRisk} max={data.teams[0].avgRisk} /></div></div>
+                    <div className="flex flex-wrap gap-1 mt-2">{t.drivers.map((d) => <span key={d.driver} className="chip">{d.driver}</span>)}</div>
+                    <div className="grid grid-cols-2 gap-3 mt-2">
+                      <Stat label="Vol. exits 12 mo">{t.volExits12m}</Stat>
+                      <Stat label="Reqs > 60 days">{t.openReqs60 ? <span className="chip chip-warn">{t.openReqs60}</span> : '—'}</Stat>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block overflow-x-auto">
               <table className="table">
                 <thead><tr><th>Team</th><th>Business unit</th><th className="w-[160px]">Avg risk</th><th>Top drivers</th><th className="text-right">Vol. exits 12 mo</th><th className="text-right">Reqs &gt; 60 days</th><th /></tr></thead>
                 <tbody>
@@ -73,7 +96,7 @@ export default function AttritionPage() {
                       </td>
                       <td>{t.bu}</td>
                       <td>
-                        <div className="flex items-center gap-2"><span className="tabular font-semibold w-10" style={{ color: riskColor(t.avgRisk, data.teams[0].avgRisk, data.teams[17]?.avgRisk ?? 0) }}>{pct(t.avgRisk)}</span><div className="flex-1"><Meter value={t.avgRisk} max={data.teams[0].avgRisk} /></div></div>
+                        <div className="flex items-center gap-2"><span className="tabular font-semibold w-10" style={{ color: toText(riskColor(t.avgRisk, data.teams[0].avgRisk, data.teams[17]?.avgRisk ?? 0)) }}>{pct(t.avgRisk)}</span><div className="flex-1"><Meter value={t.avgRisk} max={data.teams[0].avgRisk} /></div></div>
                       </td>
                       <td><div className="flex flex-wrap gap-1">{t.drivers.map((d) => <span key={d.driver} className="chip">{d.driver}</span>)}</div></td>
                       <td className="text-right tabular">{t.volExits12m}</td>
@@ -94,7 +117,7 @@ export default function AttritionPage() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {data.wideSpans.map((m) => (
                   <div key={m.team} className="rounded-2xl p-4" style={{ background: 'var(--card-solid)', border: '1px solid var(--line)' }}>
-                    <div className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: 'var(--coral)' }}><AlertTriangle className="w-3.5 h-3.5" />Span {m.span}</div>
+                    <div className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: 'var(--coral-text)' }}><AlertTriangle className="w-3.5 h-3.5" />Span {m.span}</div>
                     <div className="font-semibold mt-1">{m.manager}</div>
                     <div className="text-[12.5px]" style={{ color: 'var(--ink-2)' }}>{m.team}</div>
                   </div>
