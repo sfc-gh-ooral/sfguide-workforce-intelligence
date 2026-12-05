@@ -1,3 +1,4 @@
+import type React from "react";
 import { useSyncExternalStore } from 'react';
 
 // Makes a clickable non-button element (a table row, a card) operable by keyboard:
@@ -32,4 +33,18 @@ export function useIsPhone() {
     () => window.matchMedia(PHONE).matches,
     () => false,
   );
+}
+
+/** Keyboard and mouse activation for table rows. No role, so the cells stay readable to screen readers. */
+export function rowPressable(onActivate: () => void, _label?: string) {
+  return {
+    tabIndex: 0,
+    onClick: onActivate,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onActivate();
+      }
+    },
+  };
 }

@@ -10,7 +10,7 @@ import { Card, LiveError, Policy, Powered, Skeleton, Stat } from '@/components/u
 import { useScreen } from '@/lib/workforce-data';
 import { samplePayExplain } from '@/lib/ai';
 import { axis, chartTooltip } from '@/lib/chart';
-import { pressable, toText } from '@/lib/utils';
+import { pressable, rowPressable, toText } from '@/lib/utils';
 import type { PayCell } from '@/lib/types';
 
 const gapColor = (g: number | null) => (g === null ? 'var(--line-2)' : g <= -4 ? 'var(--coral)' : g <= -2 ? 'var(--amber)' : g >= 2 ? 'var(--violet)' : 'var(--teal)');
@@ -143,7 +143,7 @@ export default function PayEquityPage() {
                 <thead><tr><th>Job family · level</th><th>Business unit</th><th className="text-right">Women</th><th className="text-right">Men</th><th className="text-right">Raw</th><th className="text-right">Adjusted</th></tr></thead>
                 <tbody>
                   {cells.slice(0, 10).map((c) => (
-                    <tr key={`${c.family}${c.level}`} className="row-link" {...pressable(() => setSel(c), `Explain ${c.family} · ${c.level}`)} aria-pressed={sel === c}>
+                    <tr key={`${c.family}${c.level}`} className="row-link" {...rowPressable(() => setSel(c), `Explain ${c.family} · ${c.level}`)} aria-pressed={sel === c}>
                       <td className="font-semibold">{c.family} · {c.level}</td><td>{c.bu}</td>
                       <td className="text-right tabular">{c.nFemale}</td><td className="text-right tabular">{c.nMale}</td>
                       <td className="text-right tabular">{fmt(c.rawGap)}</td>
