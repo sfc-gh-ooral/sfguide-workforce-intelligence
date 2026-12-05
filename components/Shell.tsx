@@ -9,6 +9,7 @@ import { setPreferredMode, type Mode } from '@/lib/mode';
 import { PERSONA_IDS, PERSONAS } from '@/lib/personas';
 import { useWorkforce } from '@/lib/workforce-data';
 import { toText } from '@/lib/utils';
+import { useDialogKeys } from '@/lib/use-dialog-keys';
 
 const REPO = 'https://github.com/sfc-gh-ooral/sfguide-workforce-intelligence';
 const NAV = [
@@ -66,6 +67,7 @@ export function PersonaSwitch() {
 function ModeSwitch() {
   const { mode, configured } = useWorkforce();
   const [help, setHelp] = useState(false);
+  useDialogKeys(help, () => setHelp(false));
   if (!mode) return null;
   const choose = (next: Mode) => {
     if (next === mode) return;

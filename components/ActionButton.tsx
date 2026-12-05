@@ -7,6 +7,7 @@ import { liveJson } from '@/lib/mode';
 import { PERSONAS } from '@/lib/personas';
 import type { ActionRecord } from '@/lib/types';
 import { Toast } from './ui';
+import { useDialogKeys } from '@/lib/use-dialog-keys';
 
 // Human in the loop: the reader records a decision. Live mode writes it to HR.ACTIONS under the
 // persona's role; Sample mode keeps it in this browser.
@@ -27,6 +28,7 @@ export function ActionButton({ subjectType, subjectId, subjectLabel, defaultActi
 }) {
   const { persona, mode } = useWorkforce();
   const [open, setOpen] = useState(false);
+  useDialogKeys(open, () => setOpen(false));
   const [action, setAction] = useState<string>(defaultAction);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
